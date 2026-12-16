@@ -18,3 +18,8 @@ target_link_libraries(sis_core PUBLIC ${PQXX_LIBRARIES} pq)
 
 add_executable(sis src/main.cpp)
 target_link_libraries(sis PRIVATE sis_core)
+
+enable_testing()
+add_executable(sis_tests tests/test_main.cpp)
+target_link_libraries(sis_tests PRIVATE sis_core)
+add_test(NAME sis_tests COMMAND sis_tests)
