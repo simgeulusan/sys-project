@@ -10,21 +10,6 @@ jobs:
   build-and-test:
     runs-on: ubuntu-latest
 
-    services:
-      postgres:
-        image: postgres:latest
-        env:
-          POSTGRES_DB: sis_db
-          POSTGRES_USER: sis_user
-          POSTGRES_PASSWORD: sis_password
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -37,20 +22,14 @@ jobs:
       - name: Run shellcheck on Bash scripts
         run: shellcheck scripts/*.sh sis
 
-      - name: Build project with CMake
+      - name: Build and run unit tests
         run: |
           cmake -S . -B build
           cmake --build build --parallel
+          ./build/sis_tests
 
-      - name: Run unit and integration tests
-        env:
-          POSTGRES_HOST: 127.0.0.1
-          POSTGRES_PORT: 5432
-          POSTGRES_DB: sis_db
-          POSTGRES_USER: sis_user
-          POSTGRES_PASSWORD: sis_password
-          SIS_RUN_INTEGRATION_TESTS: "1"
-        run: ./build/sis_tests
-
-      - name: Verify Docker image build
-        run: docker build -t sis-project-app:ci .
+      - name: Run Docker orchestration and integration tests
+        run: |
+          ./scripts/start.sh
+          docker exec -e SIS_RUN_INTEGRATION_TESTS=1 sis-app /app/build/sis_tests
+          ./scripts/stop.sh
