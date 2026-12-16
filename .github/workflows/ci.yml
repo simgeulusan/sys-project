@@ -1,0 +1,31 @@
+name: SIS CI Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install shellcheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+
+      - name: Run shellcheck on Bash scripts
+        run: shellcheck scripts/*.sh sis
+
+      - name: Start Docker containers and run all 10 tests
+        run: |
+          ./scripts/start.sh
+          docker exec -e SIS_RUN_INTEGRATION_TESTS=1 sis-app /app/build/sis_tests
+          ./sis add --id 1001 --name Ali --surname Yilmaz --dept CSE --email ali@school.edu
+          ./sis list
+          ./sis update --id 1001 --email ali.yilmaz@school.edu
+          ./sis delete --id 1001
+          ./scripts/stop.sh
