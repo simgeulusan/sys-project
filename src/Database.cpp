@@ -27,14 +27,20 @@ void Database::initSchema() {
 }
 
 void Database::addStudent(const Student& s) {
-    pqxx::connection conn(connStr_);
-    pqxx::work tx(conn);
-    if (!tx.exec_params("SELECT 1 FROM students WHERE id = $1", s.id).empty())
-        throw std::runtime_error("Student ID already exists.");
-    if (!tx.exec_params("SELECT 1 FROM students WHERE email = $1", s.email).empty())
-        throw std::runtime_error("Student email already exists.");
-    tx.exec_params("INSERT INTO students (id, name, surname, department, email) VALUES ($1, $2, $3, $4, $5)", s.id, s.name, s.surname, s.department, s.email);
-    tx.commit();
+    bool idExists = false;
+    bool emailExists = false;
+    {
+        pqxx::connection conn(connStr_);
+        pqxx::work tx(conn);
+        idExists = !tx.exec_params("SELECT 1 FROM students WHERE id = $1", s.id).empty();
+        emailExists = !tx.exec_params("SELECT 1 FROM students WHERE email = $1", s.email).empty();
+        if (!idExists && !emailExists) {
+            tx.exec_params("INSERT INTO students (id, name, surname, department, email) VALUES ($1, $2, $3, $4, $5)", s.id, s.name, s.surname, s.department, s.email);
+            tx.commit();
+        }
+    }
+    if (idExists) throw std::runtime_error("Student ID already exists.");
+    if (emailExists) throw std::runtime_error("Student email already exists.");
     Logger::log(LogLevel::INFO, "Added student id=" + std::to_string(s.id));
 }
 std::vector<Student> Database::listStudents() {
