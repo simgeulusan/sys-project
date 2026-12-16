@@ -71,5 +71,4 @@ Testing/
 .env
 build/
 *.log
-sis
 sis_tests
