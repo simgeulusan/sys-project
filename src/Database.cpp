@@ -51,7 +51,6 @@ void Database::addStudent(const Student& s) {
         tx.commit();
         Logger::log(LogLevel::INFO, "Added student id=" + std::to_string(s.id));
     } catch (const std::exception& e) {
-        tx.abort();
         Logger::log(LogLevel::ERROR, std::string("addStudent failed: ") + e.what());
         throw;
     }
@@ -90,7 +89,6 @@ bool Database::updateStudent(int id,
             id
         );
         if (cur.empty()) {
-            tx.abort();
             return false;
         }
 
@@ -107,7 +105,6 @@ bool Database::updateStudent(int id,
         Logger::log(LogLevel::INFO, "Updated student id=" + std::to_string(id));
         return true;
     } catch (const std::exception& e) {
-        tx.abort();
         Logger::log(LogLevel::ERROR, std::string("updateStudent failed: ") + e.what());
         throw;
     }
@@ -125,7 +122,6 @@ bool Database::deleteStudent(int id) {
         }
         return deleted;
     } catch (const std::exception& e) {
-        tx.abort();
         Logger::log(LogLevel::ERROR, std::string("deleteStudent failed: ") + e.what());
         throw;
     }
