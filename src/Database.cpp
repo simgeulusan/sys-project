@@ -41,19 +41,22 @@ void Database::initSchema() {
 }
 
 void Database::addStudent(const Student& s) {
-    auto conn = connect();
-    pqxx::work tx(conn);
+    std::string errMsg;
     try {
+        auto conn = connect();
+        pqxx::work tx(conn);
         tx.exec_params(
             "INSERT INTO students (id, name, surname, department, email) VALUES ($1, $2, $3, $4, $5)",
             s.id, s.name, s.surname, s.department, s.email
         );
         tx.commit();
         Logger::log(LogLevel::INFO, "Added student id=" + std::to_string(s.id));
+        return;
     } catch (const std::exception& e) {
-        Logger::log(LogLevel::ERROR, std::string("addStudent failed: ") + e.what());
-        throw;
+        errMsg = e.what();
     }
+    Logger::log(LogLevel::ERROR, "addStudent failed: " + errMsg);
+    throw std::runtime_error(errMsg);
 }
 
 std::vector<Student> Database::listStudents() {
@@ -81,9 +84,10 @@ bool Database::updateStudent(int id,
                              const std::optional<std::string>& surname,
                              const std::optional<std::string>& department,
                              const std::optional<std::string>& email) {
-    auto conn = connect();
-    pqxx::work tx(conn);
+    std::string errMsg;
     try {
+        auto conn = connect();
+        pqxx::work tx(conn);
         pqxx::result cur = tx.exec_params(
             "SELECT name, surname, department, email FROM students WHERE id = $1",
             id
@@ -105,15 +109,17 @@ bool Database::updateStudent(int id,
         Logger::log(LogLevel::INFO, "Updated student id=" + std::to_string(id));
         return true;
     } catch (const std::exception& e) {
-        Logger::log(LogLevel::ERROR, std::string("updateStudent failed: ") + e.what());
-        throw;
+        errMsg = e.what();
     }
+    Logger::log(LogLevel::ERROR, "updateStudent failed: " + errMsg);
+    throw std::runtime_error(errMsg);
 }
 
 bool Database::deleteStudent(int id) {
-    auto conn = connect();
-    pqxx::work tx(conn);
+    std::string errMsg;
     try {
+        auto conn = connect();
+        pqxx::work tx(conn);
         pqxx::result res = tx.exec_params("DELETE FROM students WHERE id = $1", id);
         bool deleted = res.affected_rows() > 0;
         tx.commit();
@@ -122,7 +128,8 @@ bool Database::deleteStudent(int id) {
         }
         return deleted;
     } catch (const std::exception& e) {
-        Logger::log(LogLevel::ERROR, std::string("deleteStudent failed: ") + e.what());
-        throw;
+        errMsg = e.what();
     }
+    Logger::log(LogLevel::ERROR, "deleteStudent failed: " + errMsg);
+    throw std::runtime_error(errMsg);
 }
